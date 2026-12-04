@@ -29,3 +29,17 @@ test('task emoji reflects common task categories with a stable fallback',()=>{
   assert.equal(taskEmoji('Job search'),'💼');assert.equal(taskEmoji('Read about aperture'),'📷');
   assert.equal(taskEmoji('Something personal'),'🎯');assert.equal(taskEmoji('Appointment','commitment'),'📅');
 });
+
+import {weekProgress} from '../dist/core.mjs';
+test('weekly progress only counts tasks dated in the seven days ending on the given day',()=>{
+  const tasks=[{...task,id:'in',date:'2026-11-25',done:true},{...task,id:'edge',date:'2026-11-19'},{...task,id:'old',date:'2026-11-18',done:true},{...task,id:'future',date:'2026-11-26',done:true}];
+  assert.deepEqual(weekProgress(tasks,'g','2026-11-25'),{total:2,complete:1,percent:50});
+  assert.equal(weekProgress(tasks,'','2026-11-25').total,2);
+});
+test('past days reflect completion as it stood then, using completedAt or the scheduled end',()=>{
+  const lateDone={...task,id:'late',date:'2026-11-24',done:true,completedAt:at('09:00')};
+  const legacy={...task,id:'legacy',date:'2026-11-24',done:true};
+  assert.equal(weekProgress([lateDone],'g','2026-11-24').percent,0);
+  assert.equal(weekProgress([lateDone],'g','2026-11-25').percent,100);
+  assert.equal(weekProgress([legacy],'g','2026-11-24').percent,100);
+});
