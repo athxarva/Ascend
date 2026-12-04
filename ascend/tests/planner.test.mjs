@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {scheduleDraft,validateDraft,validateAvailability,planningDates} from '../dist/planner.mjs';
+const now=new Date(2026,10,29,9,0),prefs={days:[0,1,2,3,4,5,6],start:'09:00',end:'12:00',minutes:60,horizon:7,busy:[]};
+const tasks=Array.from({length:5},(_,i)=>({title:'Task '+i,minutes:30,substeps:[]}));
+test('placement respects today, conflicts, breaks and daily budget',()=>{const result=scheduleDraft(tasks,prefs,[{id:'busy',date:'2026-11-29',start:'09:00',end:'10:00'}],now);assert.deepEqual(result.scheduled.slice(0,2).map(t=>[t.date,t.start,t.end]),[['2026-11-29','10:00','10:30'],['2026-11-29','10:35','11:05']]);assert.equal(result.scheduled[2].date,'2026-11-30');assert.equal(validateDraft(result.scheduled,prefs,[],now),'');});
+test('recurring busy windows and unavailable days are excluded',()=>{const result=scheduleDraft(tasks,{...prefs,days:[1],busy:[{days:[1],start:'09:00',end:'11:00'}]},[],now);assert.equal(result.scheduled[0].date,'2026-11-30');assert.equal(result.scheduled[0].start,'11:00');assert.equal(result.scheduled.length,1);assert.equal(result.backlog.length,4);});
+test('unfittable tasks remain in backlog without losing steps',()=>{const result=scheduleDraft([{title:'Long',minutes:90,substeps:['One','Two']}],prefs,[],now);assert.equal(result.scheduled.length,0);assert.deepEqual(result.backlog[0].substeps,['One','Two']);});
+test('review rejects overlaps, over-budget and past placements',()=>{const row={title:'Review',date:'2026-11-29',start:'10:00',end:'10:30'};assert.match(validateDraft([row,{...row,title:'Second'}],prefs,[],now),/overlaps/);assert.match(validateDraft([{...row,end:'11:30'}],prefs,[],now),/daily/);assert.match(validateDraft([{...row,start:'09:00'}],prefs,[],now),/past/);});
+test('month horizon crosses year boundaries using local calendar dates',()=>{assert.deepEqual(planningDates('2026-12-30',3),['2026-12-30','2026-12-31','2027-01-01']);assert.equal(validateAvailability({...prefs,days:[]}).length>0,true);});
+test('deadline leaves later tasks in backlog',()=>{const result=scheduleDraft(tasks,{...prefs,deadline:'2026-11-29'},[],now);assert.equal(result.scheduled.length,2);assert.equal(result.backlog.length,3);});

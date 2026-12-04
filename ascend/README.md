@@ -4,27 +4,44 @@ A browser-local scheduling and focus MVP based on the supplied Ascend Figma dash
 
 ## Run
 
-Serve `dist` using a static HTTP server:
+Run the local backend (Node 20+):
 
 ```sh
-python3 -m http.server 4317 --directory dist
+PORT=4318 node server.mjs
 ```
 
-Open http://localhost:4317. No build or package installation is required.
+Open http://localhost:4318. No build or package installation is required. A static-only server does not provide AI planning.
+
+## Gemini setup
+
+Create a key at https://aistudio.google.com/api-keys using a Free-tier project. Then run:
+
+```sh
+python3 scripts/setup-gemini.py
+```
+
+Paste the key at the hidden prompt. It is stored only in ignored `.env.local`, outside the served directory. Restart the server afterwards. Never share the key in chat or commit it. The default is Gemini 3.5 Flash-Lite; usage is subject to Google's free-tier limits. Google may use free-tier content to improve its products. Keep billing disabled on the Google project if you want free-only usage; the app cannot enforce provider-side billing settings.
+
+No automatic provider fallback occurs. OpenAI can only be selected explicitly with `AI_PROVIDER=openai`. Loading, errors, and manual planning are supported. The model proposes tasks; the local scheduler fits available time and the user approves before saving.
 
 ## Verification
 
 ```sh
 node --check dist/app.js
-node --test tests/core.test.mjs
+node --test tests/*.test.mjs
 ```
 
 ## Included
 
+- Responsive blue landing page with provisional CSS clouds; exported Figma cloud assets still needed for an exact match.
+- One-question chat onboarding with quick replies, typing feedback, saved drafts and editable answers.
+- Required weekly-routine choice, named commitments with individual weekdays, and a weekly summary before scheduling.
+- Editable plan preview and paper commitment letter with drawn or typed signature.
+
 - Manual goals and scheduled tasks/commitments, date navigation, and conflict validation.
 - Current task preparation based on device time; start/pause/resume/finish and independent sessions.
 - Clock-based countdown and session persistence across reloads. Only elapsed running time is logged.
-- Goal completion tracking and daily progress snapshots, separate from focus hours.
+- Goal completion over the last 7 days, charted from task completion times, separate from focus hours. An "All goals" view includes focus time logged without a goal.
 - Locally generated rain, brown noise, and ocean ambience using Web Audio.
 - Local browser persistence with backup export/restore and an optional labelled sample day.
 - Responsive layout and keyboard-accessible dialogs and dropdowns.
@@ -35,4 +52,4 @@ node --test tests/core.test.mjs
 
 ## Limits
 
-Data lives in localStorage on the current origin and browser; there is no account or device sync. Background browser execution may delay the visible end-of-session prompt; the stored deadline still determines elapsed time. Device clock changes affect scheduling. No AI, calendar integration, system notifications, or native mobile application is included. Full Goals and Planning workspaces are deferred; MVP creation uses dialogs. Fonts load from Google Fonts with system fallbacks.
+Data lives in localStorage on the current origin and browser; there is no account or device sync. Background browser execution may delay the visible end-of-session prompt; the stored deadline still determines elapsed time. Device clock changes affect scheduling. Optional Gemini/OpenAI planning requires a configured server key. Calendar integration, system notifications, and a native mobile application are not included. Full Goals and Planning workspaces are deferred; MVP creation uses dialogs. Fonts load from Google Fonts with system fallbacks.
