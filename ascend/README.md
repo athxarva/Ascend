@@ -24,6 +24,14 @@ Paste the key at the hidden prompt. It is stored only in ignored `.env.local`, o
 
 Gemini's free models are often briefly overloaded (503). The server makes up to five short attempts within about 50 seconds, alternating the main model with a second Gemini model (`GEMINI_FALLBACK_MODEL`, default `gemini-3.1-flash-lite`), and says plainly when Gemini is busy. Rate-limit and key errors are never retried. No automatic provider fallback occurs. OpenAI can only be selected explicitly with `AI_PROVIDER=openai`. Loading, errors, and manual planning are supported. The model proposes tasks; the local scheduler fits available time and the user approves before saving.
 
+## Deploy on Vercel
+
+1. Import the GitHub repo in Vercel and set **Root Directory** to `ascend`. Everything else comes from `vercel.json`: no build step, `dist` is served as the site, and `api/` holds the AI routes.
+2. In **Settings → Environment Variables**, add `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`). Never commit keys. Redeploy after adding them.
+3. Open `/api/planning/status` on the deployed site; it should say `"available":true`.
+
+`api/plan.mjs`, `api/replan.mjs` and `api/planning/status.mjs` are thin wrappers around `server/planning.mjs` via `server/vercel.mjs`, which only accepts AI requests from the site's own origin, refuses bodies over 30 KB, and allows six AI requests a minute per visitor. Those limits live in short-lived function instances, so they slow abuse rather than stop it: also set a quota on the Google Cloud project (APIs & Services → Generative Language API → Quotas) and keep billing disabled if you want free-only usage. Vercel's firewall can add a stricter rate limit on `/api/*`. Saved data stays in each visitor's browser.
+
 ### Reorganise with ⌘K
 
 On the dashboard, press ⌘K (Ctrl+K on Windows and Linux) or click **Ask Ascend** and say what changed, for example “Dentist tomorrow 10 to 11” or “I’m sick, nothing before 2pm”. The next two weeks of tasks, your goals, your later list and your available hours are sent to `POST /api/replan`. The model returns a short list of changes (add a commitment or task, move, send to later, mark done); the server rejects any change that uses an unknown id or a bad date or time. `dist/replan.mjs` then applies them in the browser: done, started and in-focus tasks are never touched, durations are kept, commitments don't overlap, and any other task that now clashes moves to the next free time within your hours (or to later). You see a preview first; nothing is saved until you apply, and the toast offers Undo. A small reminder about the shortcut appears on the first three visits and after setup.
