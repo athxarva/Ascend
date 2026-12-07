@@ -1,4 +1,4 @@
-import {initOnboarding} from './onboarding.js?v=9';
+import {initOnboarding} from './onboarding.js?v=10';
 import {enhanceSelect} from './select-ui.mjs?v=2';
 import {mountSky} from './landing-fx.js?v=4';
 import {applyChanges,replanPayload} from './replan.mjs?v=1';
@@ -233,3 +233,15 @@ function showHint(delay=1200){
 function hideHint(){clearTimeout(hintTimer);const h=$('kbdHint');if(h.hidden)return;h.classList.add('is-out');hintTimer=setTimeout(()=>{h.hidden=true;h.classList.remove('is-out');},420);}
 $('kbdHint').onclick=hideHint;
 try{const seen=+localStorage.getItem('ascend.hint.v1')||0;if(seen<3&&(state.onboarded||state.tasks.length)&&!askBlocked()){localStorage.setItem('ascend.hint.v1',String(seen+1));showHint();}}catch{}
+
+// Phone menu: the sidebar slides in from the hamburger.
+function setMenu(open){
+ document.body.classList.toggle('menu-open',open);$('menuScrim').hidden=!open;
+ $('menuButton').setAttribute('aria-expanded',String(open));$('menuButton').setAttribute('aria-label',open?'Close menu':'Open menu');
+ if(open)$('todayNav').focus({preventScroll:true});
+}
+$('menuButton').onclick=()=>setMenu(!document.body.classList.contains('menu-open'));
+$('menuScrim').onclick=()=>setMenu(false);
+$('appSidebar').addEventListener('click',e=>{if(e.target.closest('button,a'))setMenu(false);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('menu-open')){setMenu(false);$('menuButton').focus();}});
+matchMedia('(max-width: 639px)').addEventListener('change',()=>setMenu(false));

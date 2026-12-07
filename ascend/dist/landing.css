@@ -308,3 +308,15 @@
 .lp-fh-r{clip-path:inset(0 0 0 50%);transform:translateX(24%)}
 .lp-foot-hands.is-in .lp-fh{transform:none}
 @media(max-width:640px){.lp-foot-hands{width:130%;margin:8px -15% -4%}}
+
+/* The letter is edited in place: no box, just a small pencil. */
+#onboarding .ob-letter-wrap{position:relative}
+#onboarding .ob-paper #obLetter{padding-right:34px}
+#onboarding .ob-paper #obLetter:focus,#onboarding .ob-paper #obLetter:focus-visible{outline:none;box-shadow:none;border:none}
+#onboarding .ob-pencil{position:absolute;top:6px;right:0;z-index:1;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;color:#8a93a6;cursor:text;transition:color .2s,background-color .2s,opacity .3s}
+#onboarding .ob-pencil svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#onboarding .ob-pencil:hover{color:var(--cobalt);background:#2556aa12}
+#onboarding .ob-letter-wrap:focus-within .ob-pencil{color:var(--cobalt);background:#2556aa14}
+#onboarding .ob-letter-wrap:has(.is-writing) .ob-pencil{opacity:0}
+/* Resuming a saved draft at the letter skips the scroll reveal; never leave it blurred. */
+#onboarding .lp-chat-wrap.is-final{opacity:1;filter:none;transform:none}
