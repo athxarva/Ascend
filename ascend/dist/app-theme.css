@@ -275,3 +275,6 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
  .menu-scrim[hidden]{display:none}
 }
 @media(max-width:639px) and (prefers-reduced-motion:reduce){.sidebar,body.menu-open .sidebar{transition:none}.menu-scrim{animation:none}}
+
+/* iOS draws ✳ as a green emoji unless told otherwise. */
+.empty-symbol,.quote-star{font-variant-emoji:text}

@@ -35,7 +35,7 @@ const now=new Date(),nowMin=now.getHours()*60+now.getMinutes();if(selectedDate==
 $('timeline').innerHTML=html;
 $('timelineScroll').classList.toggle('is-empty',!tasks.length);$('timelineScroll').inert=!tasks.length;
 $('emptyDay').hidden=!!tasks.length;
-$('emptyDay').innerHTML=!tasks.length?`<span class="empty-symbol" aria-hidden="true">✳</span><h3>A little room to begin.</h3><button class="primary" id="emptyAddTask">Add a task</button>${!state.goals.length?'<button class="text-button" id="emptyPlan">Plan a goal with Ascend</button>':''}${!state.tasks.length?'<button class="text-button" id="emptySample">Explore a sample day</button>':''}`:'';
+$('emptyDay').innerHTML=!tasks.length?`<span class="empty-symbol" aria-hidden="true">✳︎</span><h3>A little room to begin.</h3><button class="primary" id="emptyAddTask">Add a task</button>${!state.goals.length?'<button class="text-button" id="emptyPlan">Plan a goal with Ascend</button>':''}${!state.tasks.length?'<button class="text-button" id="emptySample">Explore a sample day</button>':''}`:'';
 $('timeline').querySelectorAll('[data-task]').forEach(b=>b.onclick=()=>zoomIntoTask(b));
 if($('emptyAddTask'))$('emptyAddTask').onclick=()=>openTask();if($('emptySample'))$('emptySample').onclick=loadSample;if($('emptyPlan'))$('emptyPlan').onclick=()=>setup.open();
 const mins=tasks.reduce((s,t)=>s+minuteOf(t.end)-minuteOf(t.start),0);$('scheduleSummary').textContent=tasks.length?`${tasks.length} ${tasks.length===1?'item':'items'} · ${Math.floor(mins/60)}h ${mins%60?mins%60+'m ':''}planned`:'';$('dayCaption').textContent=niceDate(selectedDate,{weekday:'long'});}
