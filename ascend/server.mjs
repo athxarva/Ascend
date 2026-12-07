@@ -13,7 +13,7 @@ http.createServer(async(req,res)=>{
  try{
  if(url.pathname.startsWith('/api/')){
   if(req.headers.origin&&!new Set([`http://localhost:${port}`,`http://127.0.0.1:${port}`]).has(req.headers.origin)){res.writeHead(403);res.end();return;}
-  let body='';for await(const chunk of req){body+=chunk;if(body.length>8000){res.writeHead(413);res.end();return;}}
+  const limit=url.pathname==='/api/replan'?30000:8000;let body='';for await(const chunk of req){body+=chunk;if(body.length>limit){res.writeHead(413);res.end();return;}}
   if(req.method==='POST'){while(requests.length&&requests[0]<Date.now()-60000)requests.shift();if(inFlight>=2||requests.length>=6){res.writeHead(429,{'Content-Type':'application/json'});res.end(JSON.stringify({error:'Give it a moment, then try again.'}));return;}requests.push(Date.now());inFlight++;}
   try{const response=await planningAPI(new Request(url,{method:req.method,headers:req.headers,...(req.method==='POST'?{body}: {})}),env);res.writeHead(response.status,Object.fromEntries(response.headers));res.end(await response.text());}finally{if(req.method==='POST')inFlight--;}
   return;

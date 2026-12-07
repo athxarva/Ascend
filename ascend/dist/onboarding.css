@@ -13,26 +13,8 @@
 /* Landing and conversational setup */
 #onboarding{background:#2556aa;scroll-behavior:smooth;overscroll-behavior:contain;color:#293850}
 #onboarding [hidden]{display:none!important}
-.ob-landing{height:100svh;min-height:620px;position:relative;isolation:isolate;overflow:hidden;background:#2556aa;color:#fff}
-.ob-landing-header{position:relative;z-index:5;display:flex;justify-content:space-between;gap:28px;padding:36px 40px;align-items:flex-start}
-.ob-landing-header p{margin:0;color:#fff9;font-size:16px;line-height:1.45;max-width:490px}
-.ob-landing-header button{color:#fff;background:transparent;font-size:17px;padding:8px 0;white-space:nowrap}
-.ob-landing-header button:hover{color:#dce8ff;background:transparent}
-.ob-wordmark{position:absolute;top:24%;left:50%;transform:translateX(-50%);margin:0;white-space:nowrap;font-family:var(--sans);font-size:clamp(112px,18vw,280px);line-height:1;font-weight:700;letter-spacing:-.075em;z-index:2;color:white}
-.ob-wordmark sup{font-size:clamp(14px,2vw,30px);letter-spacing:0;position:absolute;top:16%;right:-7%;font-weight:600}
-.ob-scroll-start{position:absolute;z-index:6;bottom:5%;left:50%;transform:translateX(-50%);background:transparent;color:#fff;font-size:18px;font-weight:600;padding:12px 22px;text-shadow:0 1px 14px #2556aa}
-.ob-scroll-start:hover{background:#2556aa;color:white}
-.ob-scroll-start span{display:block;font-size:26px;line-height:1.3;animation:ob-bob 2s ease-in-out infinite}
-.ob-cloud{position:absolute;pointer-events:none;width:130%;height:36%;left:-15%;filter:drop-shadow(0 -14px 28px #ffffff30);z-index:3;opacity:.98}
-.ob-cloud:after{content:'';position:absolute;inset:42% 0 -35%;background:#f6f9ff;box-shadow:0 -20px 35px #f6f9ff99;border-radius:45% 50% 0 0}
-.ob-cloud i{position:absolute;display:block;border-radius:50%;background:#f6f9ff;box-shadow:inset 0 18px 35px #fff,0 -9px 28px #ffffff66;width:32%;height:100%;bottom:0}
-.ob-cloud i:nth-child(1){left:-4%;height:115%;bottom:-10%}.ob-cloud i:nth-child(2){left:14%;height:90%;bottom:5%}.ob-cloud i:nth-child(3){left:32%;height:65%;bottom:-15%}.ob-cloud i:nth-child(4){left:51%;height:80%;bottom:-4%}.ob-cloud i:nth-child(5){left:72%;height:120%;bottom:-10%}.ob-cloud i:nth-child(6){left:87%;height:95%;bottom:10%}
-.ob-cloud-back{top:35%;opacity:.36;z-index:1;transform:scale(.8);filter:blur(12px)}
-.ob-cloud-front{bottom:-2%;height:32%;transform:rotate(-5deg);left:-18%}
-.ob-scroll-start{color:#2556aa;text-shadow:none}
 .ob-chat-region{position:relative;isolation:isolate;padding:80px 24px 120px;min-height:100svh;overflow:hidden;scroll-margin-top:0;background:#2556aa}
 .ob-chat-region:before{content:'';position:absolute;inset:0 0 auto;height:170px;background:#f6f9ff;border-radius:0 0 65% 30%;z-index:-1;transform:translateY(-50px)}
-.ob-cloud-side{left:65%;top:38%;width:75%;height:380px;transform:rotate(-22deg);opacity:.9;z-index:-1}
 .ob-conversation{position:relative;width:100%;max-width:758px;min-height:650px;margin:0 auto;border-radius:26px;border:1px solid #edf1f8;box-shadow:0 30px 90px #092c6629;background:#fff}
 .ob-contact{position:relative;top:0;z-index:2;padding:22px 28px;background:white}
 .ob-contact>button{margin-left:auto;font-size:14px}
@@ -64,51 +46,10 @@
 @keyframes ob-dot{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-4px);opacity:1}}
 @keyframes ob-bob{50%{transform:translateY(5px)}}
 @keyframes ob-message-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-@supports(animation-timeline:scroll()){
- .ob-cloud-front{animation:ob-cloud-pass linear both;animation-timeline:scroll(nearest block);animation-range:0 90svh}
- @keyframes ob-cloud-pass{to{transform:translateY(-90px) scale(1.18) rotate(-5deg)}}
-}
+
 @media(max-width:650px){
- .ob-landing{min-height:560px}.ob-landing-header{padding:24px 20px;gap:15px}.ob-landing-header p{font-size:14px;max-width:225px}.ob-wide-break{display:none}.ob-landing-header button{font-size:14px;white-space:normal;text-align:right;max-width:100px}
- .ob-wordmark{font-size:23vw;top:34%}.ob-wordmark sup{right:-9%;font-size:13px}
- .ob-cloud-front{height:28%;bottom:0;left:-20%;width:145%}.ob-cloud-back{top:43%}.ob-scroll-start{bottom:6%;font-size:17px}
  .ob-chat-region{padding:40px 12px 80px}.ob-conversation{min-height:570px;border-radius:22px}.ob-contact{padding:18px 16px;gap:9px}.ob-contact>button{font-size:13px}.ob-contact div>span{font-size:12px}
  .ob-messages{padding:24px 18px 12px;min-height:400px}.ob-bubble{font-size:17px;max-width:96%;padding:14px}.ob-history>p{max-width:96%}.ob-history>button{max-width:94%;font-size:15px}.ob-choices{flex-direction:column}.ob-choice{flex:auto}.ob-paper .ob-choices{flex-direction:row}
- .ob-days{gap:3px}.ob-days button{font-size:13px}.ob-routine-row{gap:8px}.ob-routine-row strong{font-size:15px}.ob-routine-row span{font-size:13px}.ob-cloud-side{left:75%;width:110%}
+ .ob-days{gap:3px}.ob-days button{font-size:13px}.ob-routine-row{gap:8px}.ob-routine-row strong{font-size:15px}.ob-routine-row span{font-size:13px}
 }
-@media(prefers-reduced-motion:reduce){#onboarding{scroll-behavior:auto}.ob-scroll-start span,.ob-response,.ob-typing i,.ob-cloud-front{animation:none!important}}
-/* Supplied Figma artwork. Originals are preserved in src/assets. */
-.ob-landing{height:100svh;min-height:620px;background:#2556aa}
-.ob-landing-header{position:absolute;inset:0 0 auto;padding:3.55vh 3vw;align-items:center;z-index:10}
-.ob-landing-header .ob-brand-pill{font:400 clamp(18px,1.32vw,40px)/1 var(--sans);padding:.67em .55em;border:1px solid #ffffff70;border-radius:8px;background:#ffffff13;box-shadow:inset 0 0 15px #ffffff0a;color:white}
-.ob-landing-header nav{display:flex;align-items:center;gap:2.6vw}
-.ob-landing-header nav button{font:400 clamp(16px,1.2vw,36px)/1.4 var(--sans);color:#fff;padding:8px 0}
-.ob-hero-art{position:absolute;inset:0;isolation:isolate;pointer-events:none}
-.ob-wordmark{left:23.2%;top:20%;width:60%;height:auto;transform:none;font-size:inherit;letter-spacing:normal;z-index:2}
-.ob-wordmark img{display:block;width:100%;height:auto}
-.ob-wordmark sup{font:500 clamp(20px,2vw,60px)/1 var(--sans);top:26%;left:95%;right:auto}
-.ob-hands{position:absolute;left:-19.5%;top:30.2%;width:125%;max-width:none;height:auto;z-index:3;mix-blend-mode:multiply}
-.ob-sketch-cloud{position:absolute;pointer-events:none;width:100%;max-width:none;height:auto;left:0;filter:none;box-shadow:none}
-.ob-sketch-cloud.ob-cloud-front{inset:auto 0 -1.5%;width:100%;height:auto;opacity:1;transform:none;z-index:1;animation:none}
-.ob-sketch-cloud.ob-cloud-side{left:63%;top:32%;width:80%;height:auto;opacity:1;transform:none;z-index:-1}
-.ob-chat-region{background:#2556aa}.ob-chat-region:before{display:none}
-.ob-scroll-start{bottom:23%;font:600 clamp(18px,1.32vw,40px)/1.4 var(--sans);color:white;transform:translateX(-50%);padding:8px;z-index:7}
-.ob-scroll-start:hover{background:transparent;color:white}.ob-scroll-start span{font-size:1.35em;animation:none;line-height:1.5}
-#obAbout{max-width:480px;color:#293850}#obAbout p{font-size:17px;line-height:1.6}#obAboutClose{float:right;font-size:24px}
-@media(max-width:650px){
- .ob-landing{min-height:580px}.ob-landing-header{padding:24px 20px}.ob-landing-header nav{gap:18px}.ob-landing-header nav button{max-width:none;font-size:15px;white-space:nowrap}.ob-landing-header .ob-brand-pill{font-size:19px;max-width:none}
- .ob-wordmark{width:100%;left:-2%;top:30%}.ob-wordmark sup{left:94%;font-size:17px}
- .ob-hands{width:200%;left:-64%;top:42%}.ob-sketch-cloud.ob-cloud-front{width:180%;left:-40%;bottom:0}.ob-scroll-start{bottom:20%;font-size:18px}
-}
-/* Keep the supplied JPEG unchanged until its transparent export arrives. */
-.ob-hands{mix-blend-mode:normal}
-@media(min-width:651px){
- .ob-wordmark{left:21.4%;top:19%;width:62%}
- .ob-hands{top:28.2%}
- .ob-scroll-start{left:46.5%;bottom:22.5%}
-}
-/* White type sits inside the supplied sketch; the original linework remains visible. */
-.ob-wordmark{container-type:inline-size}
-.ob-wordmark-fill{position:absolute;left:6.7%;top:27.7%;font-family:var(--sans);font-size:29.8cqw;font-weight:700;line-height:1;letter-spacing:-.065em;color:#fafafa;white-space:nowrap;z-index:1;-webkit-text-stroke:1px #161616}
-.ob-wordmark img{position:relative;z-index:2;pointer-events:none}
-.ob-wordmark sup{z-index:3}
+@media(prefers-reduced-motion:reduce){#onboarding{scroll-behavior:auto}}

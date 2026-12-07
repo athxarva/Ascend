@@ -1,5 +1,8 @@
-import {initOnboarding} from './onboarding.js?v=1';
+import {initOnboarding} from './onboarding.js?v=9';
 import {enhanceSelect} from './select-ui.mjs?v=2';
+import {mountSky} from './landing-fx.js?v=4';
+import {applyChanges,replanPayload} from './replan.mjs?v=1';
+const skies={};
 import{dayKey,minuteOf,taskBounds,currentTask,initialSeconds,progress,segmentSeconds,remainingSeconds,validateTask,stepSchedule,reconcileSteps,taskEmoji,weekProgress}from'./core.mjs?v=3';
 const $=id=>document.getElementById(id), esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), uid=()=>crypto.randomUUID(), KEY='ascend.v1';
 const icons={calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 11h18M8 15h2m4 0h2"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',checklist:'<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4m8-4v4M8 13l3 3 5-6"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 .5c0 2-2.5 2-2.5 4M12 17h.01"/>',settings:'<path d="m10 3-.6 2.5-2 .9L5 5.7 3 9l1.8 1.8v2.4L3 15l2 3.3 2.4-.7 2 .9L10 21h4l.6-2.5 2-.9 2.4.7 2-3.3-1.8-1.8v-2.4L21 9l-2-3.3-2.4.7-2-.9L14 3z"/><circle cx="12" cy="12" r="3"/>',left:'<path d="m14 7-5 5 5 5"/>',right:'<path d="m10 7 5 5-5 5"/>',plus:'<path d="M12 5v14M5 12h14"/>',close:'<path d="m6 6 12 12M6 18 18 6"/>',play:'<path d="m9 5 11 7-11 7z"/>',pause:'<path d="M9 5v14M15 5v14"/>',volume:'<path d="m11 5-6 4H2v6h3l6 4zM15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'};
@@ -12,7 +15,7 @@ try{const saved=localStorage.getItem(KEY);if(saved){const parsed=JSON.parse(save
 let selectedDate=dayKey(), prepared=null, detached=false, toastTimeout, detailTaskId=null;
 function validBackup(s){return s&&s.version===1&&Array.isArray(s.goals)&&Array.isArray(s.tasks)&&Array.isArray(s.sessions)&&s.goals.every(g=>typeof g.id==='string'&&typeof g.name==='string')&&s.tasks.every(t=>typeof t.id==='string'&&typeof t.title==='string'&&typeof t.date==='string'&&typeof t.start==='string'&&typeof t.end==='string'&&['task','commitment'].includes(t.kind)&&Number.isFinite(taskBounds(t).start)&&minuteOf(t.end)>minuteOf(t.start)&&(!t.substeps||(Array.isArray(t.substeps)&&t.substeps.every(v=>typeof v.id==='string'&&typeof v.title==='string'))))&&s.sessions.every(v=>Number.isFinite(v.seconds)&&v.seconds>=0&&typeof v.date==='string')&&(!s.active||(typeof s.active.title==='string'&&Number.isFinite(s.active.remaining)&&Number.isFinite(s.active.elapsed)&&['running','paused','ended'].includes(s.active.status)&&Number.isFinite(s.active.endAt)));}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch{toast('Unable to save in this browser. Download a backup from Settings.');}}
-function toast(text){$('toast').textContent=text;$('toast').hidden=false;clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>$('toast').hidden=true,4500);}
+function toast(text,action){const el=$('toast');el.textContent=text;if(action){const b=document.createElement('button');b.type='button';b.className='toast-action';b.textContent=action.label;b.onclick=()=>{el.hidden=true;clearTimeout(toastTimeout);action.onClick();};el.append(b);}el.hidden=false;clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>el.hidden=true,action?10000:4500);}
 function goalName(id){return state.goals.find(g=>g.id===id)?.name||'General focus';}
 function fmtTime(value){const[h,m]=value.split(':').map(Number);return`${h%12||12}${m?':'+String(m).padStart(2,'0'):''} ${h<12?'AM':'PM'}`;}
 function niceDate(value,opts={month:'short',day:'numeric'}){return new Date(value+'T12:00:00').toLocaleDateString(undefined,opts);}
@@ -76,7 +79,7 @@ function renderDetail(){
   if($('detailComplete'))$('detailComplete').onclick=()=>{if(state.active?.taskId===task.id){endCheckIn();return;}setDone(task,!task.done);if(task.done)task.substeps=stepsFor(task).map(step=>({...step,done:true}));save();renderDetail();renderStats();renderFocus();};
 }
 function renderStats(){const id=state.selectedGoal,p=weekProgress(state.tasks,id),sessions=state.sessions.filter(s=>!id||s.goalId===id);let seconds=sessions.reduce((a,s)=>a+s.seconds,0);if(state.active&&(!id||state.active.goalId===id))seconds+=state.active.elapsed+segmentSeconds(state.active);const hours=seconds/3600;$('hoursValue').innerHTML=`${hours===0?'0':hours<.1?'<0.1':hours.toFixed(1).replace(/\.0$/,'')}<span>h</span>`;$('hoursGoal').textContent=id?goalName(id):'your goals';const week=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return {label:d.toLocaleDateString(undefined,{weekday:'short'}),minutes:Math.round(sessions.filter(s=>s.date===dayKey(d)).reduce((n,s)=>n+s.seconds,0)/60)};});const peak=Math.max(30,...week.map(d=>d.minutes));$('focusWeek').innerHTML=week.map(d=>`<div title="${d.label}: ${d.minutes} minutes"><i style="height:${Math.max(3,d.minutes/peak*100)}%"></i><span>${d.label[0]}</span></div>`).join('');$('sessionsCount').textContent=sessions.length?`${sessions.length} ${sessions.length===1?'session':'sessions'}`:'0 sessions';$('progressPercent').innerHTML=`${p.percent}<span>%</span>`;$('progressLabel').textContent=p.total?`${p.complete} of ${p.total} tasks completed`:'No tasks in the last 7 days';$('progressDetail').textContent=id?goalName(id):'All goals';
-const days=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return{key:dayKey(d),label:d.toLocaleDateString(undefined,{weekday:'short'}).slice(0,1)};});const known=days.map((d,i)=>({x:i*40+4,y:66-weekProgress(state.tasks,id,d.key).percent*.58}));const line=known.map((v,i)=>`${i?'L':'M'}${v.x},${v.y}`).join(' ');const area=known.length?`${line} L${known.at(-1).x},70 L${known[0].x},70Z`:'';$('chartWrap').innerHTML=`<svg viewBox="0 0 248 74" role="img" aria-label="Goal completion over the last seven days; today's progress is ${p.percent} percent"><defs><linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#df8dbb" stop-opacity=".2"/><stop offset="100%" stop-color="#df8dbb" stop-opacity=".02"/></linearGradient></defs><path d="M4 8H244 M4 37H244 M4 66H244" stroke="#f3eef1" stroke-width="1"/><path d="${area}" fill="url(#chartFill)"/><path d="${line}" fill="none" stroke="#cf5597" stroke-width="1.8"/>${known.map(v=>`<circle cx="${v.x}" cy="${v.y}" r="2.5" fill="white" stroke="#cf5597" stroke-width="1.4"/>`).join('')}</svg><div class="chart-labels">${days.map(d=>`<span>${d.label}</span>`).join('')}</div>`;}
+const days=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return{key:dayKey(d),label:d.toLocaleDateString(undefined,{weekday:'short'}).slice(0,1)};});const known=days.map((d,i)=>({x:i*40+4,y:66-weekProgress(state.tasks,id,d.key).percent*.58}));const line=known.map((v,i)=>`${i?'L':'M'}${v.x},${v.y}`).join(' ');const area=known.length?`${line} L${known.at(-1).x},70 L${known[0].x},70Z`:'';$('chartWrap').innerHTML=`<svg viewBox="0 0 248 74" role="img" aria-label="Goal completion over the last seven days; today's progress is ${p.percent} percent"><defs><linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2556aa" stop-opacity=".14"/><stop offset="100%" stop-color="#2556aa" stop-opacity="0"/></linearGradient></defs><path d="M4 8H244 M4 37H244 M4 66H244" stroke="#eef1f6" stroke-width="1"/><path d="${area}" fill="url(#chartFill)"/><path d="${line}" fill="none" stroke="#2556aa" stroke-width="1.8"/>${known.map(v=>`<circle cx="${v.x}" cy="${v.y}" r="2.5" fill="white" stroke="#2556aa" stroke-width="1.4"/>`).join('')}</svg><div class="chart-labels">${days.map(d=>`<span>${d.label}</span>`).join('')}</div>`;}
 function selection(){if(state.active)return state.active;if(prepared)return prepared;if(!detached){const t=currentTask(state.tasks);if(t)return{taskId:t.id,goalId:t.goalId,title:t.title,step:t.step,remaining:initialSeconds(t),total:initialSeconds(t),scheduled:true};}return null;}
 function renderFocus(){const s=selection(),active=state.active;const secs=s?(active?remainingSeconds(active):s.remaining):1500;$('focusHeading').textContent=s?`${s.title} ${taskEmoji(s.title)}`:'Your next session';$('focusContext').textContent=s?(s.step||(s.taskId?'Scheduled task':'Independent session')):'';$('timer').textContent=`${String(Math.floor(secs/60)).padStart(2,'0')}:${String(secs%60).padStart(2,'0')}`;$('timerCaption').textContent=active?(active.status==='running'?'FOCUSING':active.status==='ended'?'FINISHED':'PAUSED'):s?.taskId?'READY':'MINUTES';$('timerRing').classList.toggle('running',active?.status==='running');$('timerRing').classList.toggle('paused',active?.status==='paused');updateTimerVisual(secs,active?.total||s?.remaining||1500);$('immersivePause').textContent=active?.status==='paused'?'Resume':'Pause';
 $('timerActions').innerHTML=active?(active.status==='ended'?'<button class="primary" id="checkIn">Check in</button>':`<button class="primary" id="pauseTimer">${active.status==='running'?'Pause':'Resume'}</button><button class="secondary" id="finishTimer">Finish</button>`):'<button class="primary" id="startTimer">Start session</button>';
@@ -109,7 +112,7 @@ $('exportData').onclick=()=>{const copy=structuredClone(state);if(copy.active){c
 $('importData').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>5000000)throw Error();const data=JSON.parse(await f.text());if(!validBackup(data))throw Error();if(!confirm('Replace this browser’s data with the backup?'))return;state={...emptyState(),...data};prepared=null;detached=false;save();render();$('settingsDialog').close();toast('Backup restored.');}catch{toast('This file is not a valid Ascend backup.');}finally{e.target.value='';}};
 let audioContext=null,audioSource=null,audioGain=null,audioFilter=null,lfo=null,lfoGain=null,audioPlaying=false;
 async function playSound(){try{if(!audioContext)audioContext=new(window.AudioContext||window.webkitAudioContext)();await audioContext.resume();if(audioSource){audioSource.stop();audioSource.disconnect();}if(lfo){lfo.stop();lfo.disconnect();lfo=null;}if(audioGain)audioGain.disconnect();if(audioFilter)audioFilter.disconnect();if(lfoGain)lfoGain.disconnect();const type=$('soundType').value,rate=audioContext.sampleRate,buffer=audioContext.createBuffer(1,rate*8,rate),data=buffer.getChannelData(0);let last=0;for(let i=0;i<data.length;i++){const white=Math.random()*2-1;if(type==='rain')data[i]=white*.35;else{last=(last+.02*white)/1.02;data[i]=last*3.5;}}audioSource=audioContext.createBufferSource();audioSource.buffer=buffer;audioSource.loop=true;audioFilter=audioContext.createBiquadFilter();audioFilter.type='lowpass';audioFilter.frequency.value=type==='rain'?2800:type==='ocean'?700:450;audioGain=audioContext.createGain();audioGain.gain.value=Number($('volume').value)/100*.6;audioSource.connect(audioFilter).connect(audioGain).connect(audioContext.destination);if(type==='ocean'){lfo=audioContext.createOscillator();lfo.frequency.value=.12;lfoGain=audioContext.createGain();lfoGain.gain.value=Number($('volume').value)/100*.25;lfo.connect(lfoGain).connect(audioGain.gain);lfo.start();}audioSource.start();audioPlaying=true;renderMusic();}catch{toast('Audio could not start. Try again in a supported browser.');}}
-function renderMusic(){$('musicPlay').innerHTML=icon(audioPlaying?'pause':'play');$('musicPlay').setAttribute('aria-label',audioPlaying?'Pause ambient sound':'Play ambient sound');$('soundStatus').textContent=audioPlaying?'PLAYING':'OFF';$('albumArt').classList.toggle('playing',audioPlaying);}
+function renderMusic(){$('musicPlay').innerHTML=icon(audioPlaying?'pause':'play');$('musicPlay').setAttribute('aria-label',audioPlaying?'Pause ambient sound':'Play ambient sound');$('soundStatus').textContent=audioPlaying?'PLAYING':'OFF';$('albumArt').classList.toggle('playing',audioPlaying);skies.art?.setSpeed(audioPlaying?3.5:.6);}
 $('musicPlay').onclick=()=>{if(audioPlaying){audioContext.suspend();audioPlaying=false;renderMusic();}else playSound();};$('soundType').onchange=()=>{if(audioPlaying)playSound();};$('volume').oninput=e=>{const v=Number(e.target.value)/100;if(audioGain)audioGain.gain.setTargetAtTime(v*.6,audioContext.currentTime,.1);if(lfoGain)lfoGain.gain.setTargetAtTime(v*.25,audioContext.currentTime,.1);};
 let lastMinute='',lastTaskId='',lastDay=dayKey();function tick(){rotateCopy();const now=new Date(),minute=now.toISOString().slice(0,16);if(lastMinute!==minute){if(lastDay!==dayKey()){if(selectedDate===lastDay)selectedDate=dayKey();lastDay=dayKey();}lastMinute=minute;renderTimeline();renderStats();}if(state.active?.status==='running'){if(remainingSeconds(state.active)===0){endCheckIn();}else{const seconds=remainingSeconds(state.active);updateTimerVisual(seconds,state.active.total);$('timer').textContent=`${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`;}}else if(!state.active&&!prepared&&!detached){const current=currentTask(state.tasks);if(current?.id!==lastTaskId){lastTaskId=current?.id;renderFocus();}else if(current){const s=initialSeconds(current);$('timer').textContent=`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;}}}
 window.addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){try{const incoming=JSON.parse(e.newValue);if(validBackup(incoming)){state={...emptyState(),...incoming};render();toast('Updated from another Ascend tab.');}}catch{}}});document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();renderFocus();}});
@@ -119,13 +122,15 @@ let copySlot=-1;
 function rotateCopy(){const slot=Math.floor(Date.now()/180000);if(slot===copySlot)return;copySlot=slot;const quote=quotes[slot%quotes.length];$('quote').textContent=quote;$('immersiveQuote').textContent=quote;}
 function updateTimerVisual(seconds,total){const ratio=Math.max(0,Math.min(1,seconds/Math.max(1,total)));$('timerRing').style.setProperty('--remaining',ratio);$('immersiveRing').style.setProperty('--remaining',ratio);$('immersiveTimer').textContent=`${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`;}
 let focusReturn=null;
-function enterFocus(origin){if(!state.active||state.active.status==='ended')return;focusReturn=document.activeElement;const screen=$('focusScreen');screen.hidden=false;document.querySelector('.app-shell').inert=true;document.body.classList.add('immersed');const x=origin?origin.left+origin.width/2:innerWidth/2,y=origin?origin.top+origin.height/2:innerHeight/2;const radius=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));if(!matchMedia('(prefers-reduced-motion: reduce)').matches)screen.animate([{clipPath:`circle(0px at ${x}px ${y}px)`},{clipPath:`circle(${radius}px at ${x}px ${y}px)`}],{duration:650,easing:'cubic-bezier(.22,.8,.2,1)'});$('immersivePause').focus({preventScroll:true});}
-function leaveFocus(){if($('focusScreen').hidden)return;$('focusScreen').hidden=true;document.querySelector('.app-shell').inert=false;document.body.classList.remove('immersed');if(focusReturn?.isConnected)focusReturn.focus({preventScroll:true});else $('pauseTimer')?.focus({preventScroll:true});}
+function enterFocus(origin){if(!state.active||state.active.status==='ended')return;focusReturn=document.activeElement;const screen=$('focusScreen');screen.hidden=false;skies.focus?.wake();document.querySelector('.app-shell').inert=true;document.body.classList.add('immersed');const x=origin?origin.left+origin.width/2:innerWidth/2,y=origin?origin.top+origin.height/2:innerHeight/2;const radius=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));if(!matchMedia('(prefers-reduced-motion: reduce)').matches)screen.animate([{clipPath:`circle(0px at ${x}px ${y}px)`},{clipPath:`circle(${radius}px at ${x}px ${y}px)`}],{duration:650,easing:'cubic-bezier(.22,.8,.2,1)'});$('immersivePause').focus({preventScroll:true});}
+function leaveFocus(){if($('focusScreen').hidden)return;$('focusScreen').hidden=true;document.querySelector('.app-shell').inert=false;skies.app?.wake();skies.art?.wake();document.body.classList.remove('immersed');if(focusReturn?.isConnected)focusReturn.focus({preventScroll:true});else $('pauseTimer')?.focus({preventScroll:true});}
 $('leaveFocus').onclick=leaveFocus;$('immersivePause').onclick=togglePause;$('immersiveFinish').onclick=endCheckIn;
 $('focusScreen').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();leaveFocus();}if(e.key==='Tab'){const buttons=[$('leaveFocus'),$('immersivePause'),$('immersiveFinish')];const index=buttons.indexOf(document.activeElement);if((e.shiftKey&&index===0)||(!e.shiftKey&&index===2)){e.preventDefault();buttons[e.shiftKey?2:0].focus();}}});
 document.querySelectorAll('select').forEach(select=>enhanceSelect(select,select.id==='goalFilter'?{footerLabel:'Manage goals',onFooter:openGoals}:{}));
+const inApp=()=>$('focusScreen').hidden;skies.app=mountSky($('appSky'),{isActive:inApp,keepClear:[document.querySelector('.date-navigation'),$('askButton'),document.querySelector('.goal-control'),$('pageHeadline')]});skies.art=mountSky($('artSky'),{cellSize:6,speed:.6,isActive:inApp});skies.focus=mountSky($('focusSky'),{isActive:()=>!$('focusScreen').hidden});
 $('pageHeadline').innerHTML=headlines[Math.floor(Math.random()*headlines.length)];rotateCopy();render();if(state.active?.status==='ended')showFinish();tick();setInterval(tick,1000);if(state.demo)toast("You're exploring a sample day.");if(storageError)toast('Saved data could not be read. Your previous storage has not been overwritten.');
 
+let hintAfterSetup=false;
 const setup=initOnboarding({getState:()=>state,commit:draft=>{
  if(state.goals.length>=3)throw Error('You already have three active goals.');
  if(state.goals.some(g=>g.name.toLowerCase()===draft.goal.toLowerCase()))throw Error('That goal already exists.');
@@ -134,9 +139,89 @@ const setup=initOnboarding({getState:()=>state,commit:draft=>{
  next.tasks.push(...draft.scheduled.map(t=>({id:uid(),title:t.title,date:t.date,start:t.start,end:t.end,kind:'task',goalId:id,done:false,step:t.substeps?.[0]||'',substeps:(t.substeps||[]).map(title=>({id:uid(),title,done:false}))})));
  next.backlog=[...(next.backlog||[]),...draft.backlog.map(t=>({id:uid(),title:t.title,minutes:t.minutes,goalId:id,substeps:t.substeps||[]}))];
  try{localStorage.setItem(KEY,JSON.stringify(next));}catch{throw Error('Your browser couldn’t save the plan. Download a backup or free some storage, then try again.');}
- state=next;selectedDate=draft.scheduled[0]?.date||dayKey();save();render();toast('A little closer already. Your plan is ready.');
-},onClose:()=>render()});
+ state=next;selectedDate=draft.scheduled[0]?.date||dayKey();save();render();toast('A little closer already. Your plan is ready.');hintAfterSetup=true;
+},onClose:()=>{render();if(hintAfterSetup){hintAfterSetup=false;showHint(900);}}});
 $('setupButton').onclick=()=>setup.open();
 if(setup.shouldStart()||new URLSearchParams(location.search).get('setup')==='1'){const url=new URL(location.href);url.searchParams.delete('setup');history.replaceState(null,'',url);setup.open();}
 
 function showLetter(id){const goal=state.goals.find(g=>g.id===id);if(!goal?.commitment)return;const c=goal.commitment;let dialog=$('letterDialog');if(!dialog){dialog=document.createElement('dialog');dialog.id='letterDialog';document.body.append(dialog);}dialog.innerHTML=`<div class="dialog-heading"><h2>A promise to yourself</h2><button class="icon-button" aria-label="Close letter">${icon('close')}</button></div><article class="ob-paper"><div class="ob-paper-top"><span>${esc(goal.name)}</span><time>${esc(c.date)}</time></div><p class="saved-letter"></p><div class="ob-sign-label">Signed,</div>${c.name?'<p class="saved-signature"></p>':c.signature?.length?'<canvas width="1000" height="220" aria-label="Your saved signature"></canvas>':'<p class="ob-note">A promise, with or without a signature.</p>'}</article>`;dialog.querySelector('.saved-letter').textContent=c.text;const signature=dialog.querySelector('.saved-signature');if(signature)signature.textContent=c.name;const canvas=dialog.querySelector('canvas');if(canvas){const ctx=canvas.getContext('2d');ctx.strokeStyle='#29416b';ctx.lineWidth=3;ctx.lineCap='round';for(const stroke of c.signature){ctx.beginPath();stroke.forEach(([x,y],i)=>i?ctx.lineTo(x*1000,y*220):ctx.moveTo(x*1000,y*220));ctx.stroke();}}dialog.querySelector('button').onclick=()=>dialog.close();dialog.showModal();}
+
+// ⌘K: tell Ascend something changed. Gemini suggests edits, replan.mjs checks
+// them and makes room, and nothing is saved until the preview is applied.
+const isMac=/mac|iphone|ipad/i.test(navigator.userAgentData?.platform||navigator.platform||navigator.userAgent);
+if(!isMac)document.querySelectorAll('.mod-key').forEach(k=>k.textContent='Ctrl');
+let askAbort=null,askPlan=null,aiStatus=null,hintTimer;
+const askState=value=>{if(value)$('askDialog').dataset.state=value;return $('askDialog').dataset.state;};
+function askBlocked(){const ob=$('onboarding');return(ob&&!ob.hidden)||!$('focusScreen').hidden||[...document.querySelectorAll('dialog[open]')].some(d=>d.id!=='askDialog');}
+async function aiAvailable(){if(aiStatus===null){try{aiStatus=!!(await(await fetch('/api/planning/status')).json()).available;}catch{aiStatus=false;}}return aiStatus;}
+function sizeAsk(){const i=$('askInput');i.style.height='auto';i.style.height=Math.min(i.scrollHeight,148)+'px';}
+function askReset(keepText){askAbort?.abort();askAbort=null;askPlan=null;askState('input');$('askBody').innerHTML='';$('askInput').disabled=false;if(!keepText)$('askInput').value='';sizeAsk();}
+function openAsk(){if(askBlocked()||$('askDialog').open)return;hideHint();askReset();$('askDialog').showModal();$('askInput').focus();aiAvailable().then(ok=>{if(!ok&&$('askDialog').open&&askState()==='input')askOffline();});}
+function askOffline(){askState('offline');$('askBody').innerHTML='<p class="ask-summary">AI isn’t connected right now, but you can still change things by hand.</p><div class="ask-actions"><button class="primary" id="askManual" type="button">Add a task</button></div>';$('askManual').onclick=()=>{$('askDialog').close();openTask();};}
+function askError(message){askState('error');$('askInput').disabled=false;$('askBody').innerHTML=`<p class="ask-error">${esc(message)}</p><div class="ask-actions"><button class="secondary" id="askRetry" type="button">Try again</button></div>`;$('askRetry').onclick=()=>$('askForm').requestSubmit();}
+const askWhen=x=>`${niceDate(x.date,{weekday:'short',month:'short',day:'numeric'})}, ${fmtTime(x.start)}`;
+const askSpan=x=>`${askWhen(x)}–${fmtTime(x.end)}`;
+const askLabels={added:'Added',scheduled:'Scheduled',moved:'Moved',done:'Done',later:'For later',room:'Made room',skipped:'Left as is'};
+function askRow(r){
+ let detail='';
+ if(r.type==='added'||r.type==='scheduled')detail=askSpan(r.to)+(r.kind==='commitment'?' · commitment':'');
+ else if(r.type==='moved'||r.type==='room')detail=r.from.date===r.to.date?`${niceDate(r.to.date,{weekday:'short',month:'short',day:'numeric'})}, ${fmtTime(r.from.start)} → ${fmtTime(r.to.start)}`:`${askWhen(r.from)} → ${askWhen(r.to)}`;
+ else if(r.type==='later')detail=[r.from?`Was ${askWhen(r.from)}`:'',r.why||'Saved in your goal’s later list'].filter(Boolean).join(' · ');
+ else if(r.type==='done')detail='Marked complete';
+ else detail=r.why||'';
+ return`<li class="ask-row is-${r.type}"><span class="ask-tag">${askLabels[r.type]}</span><div><strong>${esc(r.title)}</strong><p>${esc(detail)}</p></div></li>`;
+}
+function askPreview(){
+ const p=askPlan;askState('preview');$('askInput').disabled=false;
+ $('askBody').innerHTML=`<p class="ask-summary">${esc(p.summary||(p.changed?'Here’s what I’d change.':'Nothing needs to change.'))}</p>${p.rows.length?`<ul class="ask-rows">${p.rows.map(askRow).join('')}</ul>`:''}<div class="ask-actions">${p.changed?'<button class="primary" id="askApply" type="button">Apply changes</button>':''}<button class="secondary" id="askEdit" type="button">${p.changed?'Edit request':'Try something else'}</button></div>`;
+ $('askEdit').onclick=()=>{askReset(true);$('askInput').focus();$('askInput').select();};
+ if(p.changed){$('askApply').onclick=askApply;$('askApply').focus();}
+}
+function askApply(){
+ const p=askPlan;if(!p)return;
+ if(state.active?.taskId&&!p.tasks.some(t=>t.id===state.active.taskId)){askError('Your focus session changed while this was open. Try again.');return;}
+ const snapshot={tasks:structuredClone(state.tasks),backlog:structuredClone(state.backlog||[]),selectedDate};
+ state.tasks=p.tasks;state.backlog=p.backlog;
+ if(prepared?.taskId&&!state.tasks.some(t=>t.id===prepared.taskId&&!t.done))prepared=null;
+ if(detailTaskId&&!state.tasks.some(t=>t.id===detailTaskId))detailTaskId=null;
+ const first=p.rows.find(r=>r.to)?.to?.date;if(first)selectedDate=first;
+ save();askPlan=null;$('askDialog').close();render();
+ const count=p.rows.filter(r=>r.type!=='skipped').length;
+ toast(`Schedule updated · ${count} ${count===1?'change':'changes'}.`,{label:'Undo',onClick:()=>{state.tasks=snapshot.tasks;state.backlog=snapshot.backlog;selectedDate=snapshot.selectedDate;prepared=null;save();render();toast('Your schedule is back the way it was.');}});
+}
+$('askForm').onsubmit=async e=>{
+ e.preventDefault();const text=$('askInput').value.trim();if(!text||askState()==='loading')return;
+ if(!(await aiAvailable())){askOffline();return;}
+ askAbort?.abort();const controller=askAbort=new AbortController();
+ askState('loading');$('askInput').disabled=true;
+ $('askBody').innerHTML='<div class="ask-loading"><span class="ask-dots"><i></i><i></i><i></i></span><p>Reorganising your week…</p></div>';
+ try{
+  const r=await fetch('/api/replan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(replanPayload(state,text)),signal:controller.signal});
+  const data=await r.json().catch(()=>({}));
+  if(controller.signal.aborted)return;
+  if(!r.ok||!Array.isArray(data.changes))throw Error(data.error||'Couldn’t reorganise your schedule just now. Try again in a moment.');
+  askPlan={...applyChanges(state,data.changes,{activeTaskId:state.active?.taskId||null,uid,stepsFor,markDone:t=>{setDone(t,true);t.substeps=stepsFor(t).map(s=>({...s,done:true}));t.step='';}}),summary:data.summary};
+  askPreview();
+ }catch(err){if(err.name==='AbortError'||controller.signal.aborted)return;askError(err.message||'Couldn’t reach Ascend. Check your connection and try again.');}
+ finally{if(askAbort===controller)askAbort=null;}
+};
+$('askInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('askForm').requestSubmit();}});
+$('askInput').addEventListener('input',()=>{sizeAsk();if(['preview','error'].includes(askState())){askPlan=null;askState('input');$('askBody').innerHTML='';}});
+$('askChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('askInput').value=b.textContent;sizeAsk();$('askInput').focus();};
+$('askDialog').addEventListener('close',()=>{askAbort?.abort();askAbort=null;});
+$('askDialog').addEventListener('mousedown',e=>{if(e.target!==$('askDialog'))return;const r=$('askDialog').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('askDialog').close();});
+$('askButton').onclick=openAsk;
+document.addEventListener('keydown',e=>{
+ if(!(e.metaKey||e.ctrlKey)||e.altKey||e.shiftKey||e.key.toLowerCase()!=='k')return;
+ if($('askDialog').open){e.preventDefault();$('askDialog').close();return;}
+ if(askBlocked())return;e.preventDefault();openAsk();
+});
+// A short, disappearing reminder that the shortcut exists.
+function showHint(delay=1200){
+ if(matchMedia('(hover: none)').matches)return;
+ clearTimeout(hintTimer);
+ hintTimer=setTimeout(()=>{if(askBlocked()||$('askDialog').open)return;const h=$('kbdHint');h.classList.remove('is-out');h.hidden=false;hintTimer=setTimeout(hideHint,6000);},delay);
+}
+function hideHint(){clearTimeout(hintTimer);const h=$('kbdHint');if(h.hidden)return;h.classList.add('is-out');hintTimer=setTimeout(()=>{h.hidden=true;h.classList.remove('is-out');},420);}
+$('kbdHint').onclick=hideHint;
+try{const seen=+localStorage.getItem('ascend.hint.v1')||0;if(seen<3&&(state.onboarded||state.tasks.length)&&!askBlocked()){localStorage.setItem('ascend.hint.v1',String(seen+1));showHint();}}catch{}
