@@ -35,9 +35,9 @@ const now=new Date(),nowMin=now.getHours()*60+now.getMinutes();if(selectedDate==
 $('timeline').innerHTML=html;
 $('timelineScroll').classList.toggle('is-empty',!tasks.length);$('timelineScroll').inert=!tasks.length;
 $('emptyDay').hidden=!!tasks.length;
-$('emptyDay').innerHTML=!tasks.length?`<span class="empty-symbol" aria-hidden="true">✳</span><h3>A little room to begin.</h3><button class="primary" id="emptyAddTask">Add a task</button>${!state.tasks.length?'<button class="text-button" id="emptySample">Explore a sample day</button>':''}`:'';
+$('emptyDay').innerHTML=!tasks.length?`<span class="empty-symbol" aria-hidden="true">✳</span><h3>A little room to begin.</h3><button class="primary" id="emptyAddTask">Add a task</button>${!state.goals.length?'<button class="text-button" id="emptyPlan">Plan a goal with Ascend</button>':''}${!state.tasks.length?'<button class="text-button" id="emptySample">Explore a sample day</button>':''}`:'';
 $('timeline').querySelectorAll('[data-task]').forEach(b=>b.onclick=()=>zoomIntoTask(b));
-if($('emptyAddTask'))$('emptyAddTask').onclick=()=>openTask();if($('emptySample'))$('emptySample').onclick=loadSample;
+if($('emptyAddTask'))$('emptyAddTask').onclick=()=>openTask();if($('emptySample'))$('emptySample').onclick=loadSample;if($('emptyPlan'))$('emptyPlan').onclick=()=>setup.open();
 const mins=tasks.reduce((s,t)=>s+minuteOf(t.end)-minuteOf(t.start),0);$('scheduleSummary').textContent=tasks.length?`${tasks.length} ${tasks.length===1?'item':'items'} · ${Math.floor(mins/60)}h ${mins%60?mins%60+'m ':''}planned`:'';$('dayCaption').textContent=niceDate(selectedDate,{weekday:'long'});}
 
 let zooming=false;
@@ -131,6 +131,11 @@ const inApp=()=>$('focusScreen').hidden;skies.app=mountSky($('appSky'),{isActive
 $('pageHeadline').innerHTML=headlines[Math.floor(Math.random()*headlines.length)];rotateCopy();render();if(state.active?.status==='ended')showFinish();tick();setInterval(tick,1000);if(state.demo)toast("You're exploring a sample day.");if(storageError)toast('Saved data could not be read. Your previous storage has not been overwritten.');
 
 let hintAfterSetup=false;
+// Someone who has already left the landing page once (by making a plan or
+// choosing Open app) goes straight to the dashboard on later visits.
+const RETURNING='ascend.returning.v1';
+const isReturning=()=>{try{return localStorage.getItem(RETURNING)==='1';}catch{return false;}};
+const markReturning=()=>{try{localStorage.setItem(RETURNING,'1');}catch{}};
 const setup=initOnboarding({getState:()=>state,commit:draft=>{
  if(state.goals.length>=3)throw Error('You already have three active goals.');
  if(state.goals.some(g=>g.name.toLowerCase()===draft.goal.toLowerCase()))throw Error('That goal already exists.');
@@ -140,9 +145,9 @@ const setup=initOnboarding({getState:()=>state,commit:draft=>{
  next.backlog=[...(next.backlog||[]),...draft.backlog.map(t=>({id:uid(),title:t.title,minutes:t.minutes,goalId:id,substeps:t.substeps||[]}))];
  try{localStorage.setItem(KEY,JSON.stringify(next));}catch{throw Error('Your browser couldn’t save the plan. Download a backup or free some storage, then try again.');}
  state=next;selectedDate=draft.scheduled[0]?.date||dayKey();save();render();toast('A little closer already. Your plan is ready.');hintAfterSetup=true;
-},onClose:()=>{render();if(hintAfterSetup){hintAfterSetup=false;showHint(900);}}});
+},onClose:()=>{markReturning();render();if(hintAfterSetup){hintAfterSetup=false;showHint(900);}}});
 $('setupButton').onclick=()=>setup.open();
-if(setup.shouldStart()||new URLSearchParams(location.search).get('setup')==='1'){const url=new URL(location.href);url.searchParams.delete('setup');history.replaceState(null,'',url);setup.open();}
+if((setup.shouldStart()&&!isReturning())||new URLSearchParams(location.search).get('setup')==='1'){const url=new URL(location.href);url.searchParams.delete('setup');history.replaceState(null,'',url);setup.open();}
 
 function showLetter(id){const goal=state.goals.find(g=>g.id===id);if(!goal?.commitment)return;const c=goal.commitment;let dialog=$('letterDialog');if(!dialog){dialog=document.createElement('dialog');dialog.id='letterDialog';document.body.append(dialog);}dialog.innerHTML=`<div class="dialog-heading"><h2>A promise to yourself</h2><button class="icon-button" aria-label="Close letter">${icon('close')}</button></div><article class="ob-paper"><div class="ob-paper-top"><span>${esc(goal.name)}</span><time>${esc(c.date)}</time></div><p class="saved-letter"></p><div class="ob-sign-label">Signed,</div>${c.name?'<p class="saved-signature"></p>':c.signature?.length?'<canvas width="1000" height="220" aria-label="Your saved signature"></canvas>':'<p class="ob-note">A promise, with or without a signature.</p>'}</article>`;dialog.querySelector('.saved-letter').textContent=c.text;const signature=dialog.querySelector('.saved-signature');if(signature)signature.textContent=c.name;const canvas=dialog.querySelector('canvas');if(canvas){const ctx=canvas.getContext('2d');ctx.strokeStyle='#29416b';ctx.lineWidth=3;ctx.lineCap='round';for(const stroke of c.signature){ctx.beginPath();stroke.forEach(([x,y],i)=>i?ctx.lineTo(x*1000,y*220):ctx.moveTo(x*1000,y*220));ctx.stroke();}}dialog.querySelector('button').onclick=()=>dialog.close();dialog.showModal();}
 
