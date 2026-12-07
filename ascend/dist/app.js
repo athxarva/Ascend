@@ -1,6 +1,6 @@
-import {initOnboarding} from './onboarding.js?v=10';
+import {initOnboarding} from './onboarding.js?v=23';
 import {enhanceSelect} from './select-ui.mjs?v=2';
-import {mountSky} from './landing-fx.js?v=4';
+import {mountSky} from './landing-fx.js?v=14';
 import {applyChanges,replanPayload} from './replan.mjs?v=1';
 const skies={};
 import{dayKey,minuteOf,taskBounds,currentTask,initialSeconds,progress,segmentSeconds,remainingSeconds,validateTask,stepSchedule,reconcileSteps,taskEmoji,weekProgress}from'./core.mjs?v=3';
