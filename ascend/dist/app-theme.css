@@ -176,10 +176,26 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
 .ask-button kbd{height:20px;min-width:20px;font-size:11px}
 .ask-button:hover{border-color:#c9d3e8;box-shadow:0 10px 24px -16px #2556aa88}
 .ask-dialog{width:min(640px,calc(100% - 28px));padding:0;border:0;background:transparent;box-shadow:none;overflow:visible;margin-top:max(10vh,24px);max-height:none}
-.ask-dialog[open]{animation:theme-rise .4s var(--ease) both}
+/* Staged entrance: backdrop fades, then heading, box and chips rise in. */
+.ask-dialog[open]{animation:none}
+.ask-dialog[open]::backdrop{animation:ask-fade .45s var(--ease) both}
+.ask-dialog[open]>*{animation:ask-in .6s var(--ease) both}
+.ask-dialog[open]>.ask-box{animation-delay:.05s}
+.ask-dialog[open]>.ask-chips{animation-delay:.11s}
+.ask-dialog[open]>.ask-foot{animation-delay:.15s}
+.ask-dialog.is-closing>*{animation:ask-out .2s ease-in both}
+.ask-dialog.is-closing::backdrop{animation:ask-fade-out .2s ease-in both}
+@keyframes ask-in{from{opacity:0;transform:translateY(14px) scale(.985);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes ask-out{to{opacity:0;transform:translateY(-6px) scale(.99)}}
+@keyframes ask-fade{from{opacity:0}}
+@keyframes ask-fade-out{to{opacity:0}}
+.ask-head{margin:0 4px 16px}
+.ask-head h2{margin:0;font:400 clamp(32px,4.2vw,44px)/1.02 var(--serif);letter-spacing:-.02em;color:var(--ink)}
+.ask-head h2 em{color:var(--cobalt)}
+.ask-head p{margin:8px 0 0;font-size:14px;color:var(--ink-2)}
 .ask-box{display:flex;align-items:flex-end;gap:10px;padding:10px 10px 10px 20px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 40px 90px -40px #2556aa77,0 12px 30px -24px #0a0b0e44}
 .ask-box:focus-within{border-color:#c9d3e8}
-#askInput{flex:1;border:0!important;outline:0;resize:none;padding:9px 0;background:transparent;font-family:inherit;font-size:19px;line-height:1.4;color:var(--ink);max-height:148px;min-height:0}
+#askInput{flex:1;min-height:44px;border:0!important;outline:0;resize:none;padding:9px 0;background:transparent;font-family:inherit;font-size:19px;line-height:1.4;color:var(--ink);max-height:148px;min-height:0}
 #askInput:focus-visible{outline:0}
 #askInput::placeholder{color:var(--muted)}
 .ask-send{flex:none;width:40px;height:40px;border-radius:50%;background:var(--cobalt);display:grid;place-items:center;transition:transform .2s var(--ease),opacity .2s}
@@ -238,4 +254,4 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
  .ask-row{grid-template-columns:1fr;gap:4px}
  .ask-foot{flex-direction:column;gap:4px}.ask-esc{display:none}
 }
-@media(prefers-reduced-motion:reduce){.kbd-hint,.kbd-hint.is-out,.ask-dots i,.ask-body,.ask-dialog[open]{animation:none}}
+@media(prefers-reduced-motion:reduce){.kbd-hint,.kbd-hint.is-out,.ask-dots i,.ask-body,.ask-dialog[open],.ask-dialog[open]>*,.ask-dialog[open]::backdrop{animation:none}}

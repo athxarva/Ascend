@@ -156,8 +156,11 @@ function askBlocked(){const ob=$('onboarding');return(ob&&!ob.hidden)||!$('focus
 async function aiAvailable(){if(aiStatus===null){try{aiStatus=!!(await(await fetch('/api/planning/status')).json()).available;}catch{aiStatus=false;}}return aiStatus;}
 function sizeAsk(){const i=$('askInput');i.style.height='auto';i.style.height=Math.min(i.scrollHeight,148)+'px';}
 function askReset(keepText){askAbort?.abort();askAbort=null;askPlan=null;askState('input');$('askBody').innerHTML='';$('askInput').disabled=false;if(!keepText)$('askInput').value='';sizeAsk();}
-function openAsk(){if(askBlocked()||$('askDialog').open)return;hideHint();askReset();$('askDialog').showModal();$('askInput').focus();aiAvailable().then(ok=>{if(!ok&&$('askDialog').open&&askState()==='input')askOffline();});}
-function askOffline(){askState('offline');$('askBody').innerHTML='<p class="ask-summary">AI isn’t connected right now, but you can still change things by hand.</p><div class="ask-actions"><button class="primary" id="askManual" type="button">Add a task</button></div>';$('askManual').onclick=()=>{$('askDialog').close();openTask();};}
+function openAsk(){if(askBlocked()||$('askDialog').open)return;hideHint();askReset();$('askDialog').showModal();sizeAsk();$('askInput').focus({preventScroll:true});aiAvailable().then(ok=>{if(!ok&&$('askDialog').open&&askState()==='input')askOffline();});}
+// Close with a short fade instead of disappearing at once.
+function closeAsk(instant){const d=$('askDialog');if(!d.open||d.classList.contains('is-closing'))return;if(instant||matchMedia('(prefers-reduced-motion: reduce)').matches){d.close();return;}d.classList.add('is-closing');setTimeout(()=>{d.classList.remove('is-closing');d.close();},200);}
+$('askDialog').addEventListener('cancel',e=>{e.preventDefault();closeAsk();});
+function askOffline(){askState('offline');$('askBody').innerHTML='<p class="ask-summary">AI isn’t connected right now, but you can still change things by hand.</p><div class="ask-actions"><button class="primary" id="askManual" type="button">Add a task</button></div>';$('askManual').onclick=()=>{closeAsk(true);openTask();};}
 function askError(message){askState('error');$('askInput').disabled=false;$('askBody').innerHTML=`<p class="ask-error">${esc(message)}</p><div class="ask-actions"><button class="secondary" id="askRetry" type="button">Try again</button></div>`;$('askRetry').onclick=()=>$('askForm').requestSubmit();}
 const askWhen=x=>`${niceDate(x.date,{weekday:'short',month:'short',day:'numeric'})}, ${fmtTime(x.start)}`;
 const askSpan=x=>`${askWhen(x)}–${fmtTime(x.end)}`;
@@ -185,7 +188,7 @@ function askApply(){
  if(prepared?.taskId&&!state.tasks.some(t=>t.id===prepared.taskId&&!t.done))prepared=null;
  if(detailTaskId&&!state.tasks.some(t=>t.id===detailTaskId))detailTaskId=null;
  const first=p.rows.find(r=>r.to)?.to?.date;if(first)selectedDate=first;
- save();askPlan=null;$('askDialog').close();render();
+ save();askPlan=null;closeAsk();render();
  const count=p.rows.filter(r=>r.type!=='skipped').length;
  toast(`Schedule updated · ${count} ${count===1?'change':'changes'}.`,{label:'Undo',onClick:()=>{state.tasks=snapshot.tasks;state.backlog=snapshot.backlog;selectedDate=snapshot.selectedDate;prepared=null;save();render();toast('Your schedule is back the way it was.');}});
 }
@@ -209,11 +212,11 @@ $('askInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e
 $('askInput').addEventListener('input',()=>{sizeAsk();if(['preview','error'].includes(askState())){askPlan=null;askState('input');$('askBody').innerHTML='';}});
 $('askChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('askInput').value=b.textContent;sizeAsk();$('askInput').focus();};
 $('askDialog').addEventListener('close',()=>{askAbort?.abort();askAbort=null;});
-$('askDialog').addEventListener('mousedown',e=>{if(e.target!==$('askDialog'))return;const r=$('askDialog').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('askDialog').close();});
+$('askDialog').addEventListener('mousedown',e=>{if(e.target!==$('askDialog'))return;const r=$('askDialog').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeAsk();});
 $('askButton').onclick=openAsk;
 document.addEventListener('keydown',e=>{
  if(!(e.metaKey||e.ctrlKey)||e.altKey||e.shiftKey||e.key.toLowerCase()!=='k')return;
- if($('askDialog').open){e.preventDefault();$('askDialog').close();return;}
+ if($('askDialog').open){e.preventDefault();closeAsk();return;}
  if(askBlocked())return;e.preventDefault();openAsk();
 });
 // A short, disappearing reminder that the shortcut exists.
