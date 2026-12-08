@@ -556,3 +556,29 @@
 #onboarding .ob-letter-wrap .ob-mic{top:44px;bottom:auto;right:0;width:30px;height:30px;background:#ffffffaa;border-color:#e3d8c3}
 #onboarding .ob-letter-wrap:has(.is-writing) .ob-mic{opacity:0;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.ob-spark i,.ob-planning-bar i,#onboarding .is-planning .wk-gap,#onboarding .is-planning .wk-ghost,.ob-mic.is-listening,.ask-mic.is-listening{animation:none}.ob-planning-bar i{left:30%}}
+
+/* ---- Planning another goal from inside the app ------------------------ */
+#onboarding.is-app .lp-nav,#onboarding.is-app .lp-sky,#onboarding.is-app .lp-hero-copy,#onboarding.is-app .lp-how,#onboarding.is-app .lp-feat,#onboarding.is-app .lp-veil,#onboarding.is-app .lp-footer{display:none!important}
+#onboarding.is-app{background:#f5f6f9 radial-gradient(#2556aa14 1px,transparent 1.2px) 0 0/18px 18px}
+#onboarding.is-app .lp-hero{min-height:100svh;padding:0;display:flex;align-items:center;justify-content:center}
+#onboarding.is-app .lp-hero-inner{width:100%;padding:0}
+#onboarding.is-app .lp-stage{margin:0!important;padding:clamp(16px,4svh,40px) 0}
+#onboarding.is-app .lp-chat-wrap{width:min(680px,calc(100vw - 32px))}
+#onboarding.is-app .ob-chat-local{display:none}
+#onboarding.is-app #obClose{font-weight:550}
+
+/* "Here's your week as Ascend knows it" */
+.ob-known{margin:0 0 12px;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+.ob-known-row{display:grid;grid-template-columns:104px 1fr;gap:12px;padding:11px 14px;border-top:1px solid var(--line)}
+.ob-known-row:first-child{border-top:0}
+.ob-known-row span{font:500 9.5px/1.7 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--quiet)}
+.ob-known-row p{margin:0;font-size:13.5px;line-height:1.5;color:var(--ink)}
+@media(max-width:699px){.ob-known-row{grid-template-columns:1fr;gap:3px}}
+
+/* Other goals' tasks in the week preview */
+#onboarding .wk-other{z-index:2;background:#e3eaf8;color:#29437a;border:1px solid #cddaf1}
+#onboarding .k-other{background:#cddaf1}
+#onboarding .k-other-wrap{display:inline-flex;align-items:center;gap:6px}
+#onboarding .wk:not(:has(.wk-other)) .k-other-wrap{display:none}
+#onboarding.is-app .ob-response:has(#obGoal) .ob-actions{display:none}
+#onboarding.is-app .lp-chat-wrap .ob-conversation:not(:has(.wk)){height:auto;min-height:0;max-height:calc(100svh - 64px)}

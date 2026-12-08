@@ -446,3 +446,15 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
 .ask-mic.is-listening{background:var(--cobalt);border-color:var(--cobalt);color:#fff;animation:mic-pulse 1.4s ease-out infinite}
 @keyframes mic-pulse{0%{box-shadow:0 0 0 0 #2556aa55}100%{box-shadow:0 0 0 12px #2556aa00}}
 .ask-foot .is-warn{color:#b23a3a}
+/* Goals dialog: planning a new goal comes first */
+.goal-new{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:4px 0 14px;padding:16px;border:1px solid #d9e3f5;border-radius:12px;background:var(--blue-light)}
+.goal-new strong{display:block;font:400 21px/1.15 var(--serif);color:var(--ink)}
+.goal-new p{margin:4px 0 0;font-size:12.5px;color:var(--ink-2)}
+.goal-new .primary{flex:none}
+.goal-new .primary:disabled{opacity:.45;cursor:not-allowed}
+.goal-quick{margin-top:14px}
+.goal-quick summary{cursor:pointer;width:max-content;font-size:12.5px;color:var(--ink-2)}
+.goal-quick summary:hover{color:var(--cobalt)}
+.goal-quick[open] summary{margin-bottom:10px}
+.select-footer.is-more{border-top:0;margin-top:0}
+@media(max-width:639px){.goal-new{flex-direction:column;align-items:stretch}}

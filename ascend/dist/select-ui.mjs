@@ -1,5 +1,5 @@
 // Native values remain the source of truth; the menu opens below its trigger.
-export function enhanceSelect(select, {footerLabel, onFooter} = {}) {
+export function enhanceSelect(select, {footerLabel, onFooter, footers} = {}) {
   const label = select.getAttribute('aria-label') || select.closest('label')?.childNodes[0]?.textContent.trim() || 'Choose an option';
   const shell = document.createElement('div'); shell.className = 'select-shell';
   select.before(shell); shell.append(select); select.hidden = true; select.tabIndex = -1;
@@ -18,7 +18,7 @@ export function enhanceSelect(select, {footerLabel, onFooter} = {}) {
       item.onclick = () => {select.value=option.value; menu.hidePopover(); select.dispatchEvent(new Event('change',{bubbles:true})); sync(); trigger.focus();};
       menu.append(item);
     });
-    if (footerLabel) {const footer=document.createElement('button');footer.type='button';footer.className='select-footer';footer.textContent=footerLabel;footer.onclick=()=>{menu.hidePopover();onFooter();};menu.append(footer);}
+    (footers||(footerLabel?[{label:footerLabel,onClick:onFooter}]:[])).forEach((f,i)=>{const footer=document.createElement('button');footer.type='button';footer.className='select-footer'+(i?' is-more':'');footer.textContent=typeof f.label==='function'?f.label():f.label;footer.onclick=()=>{menu.hidePopover();f.onClick();};menu.append(footer);});
   }
   function open() {
     const rect = trigger.getBoundingClientRect();
