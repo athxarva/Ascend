@@ -72,3 +72,15 @@ test('payload covers two weeks and sends only the fields the server accepts',()=
  assert.deepEqual(p.later,[{id:'l',title:'L',minutes:240,goalId:''}]);
  assert.deepEqual(p.availability,{days:[1,2,3,4,5],start:'08:00',end:'18:00'});
 });
+
+import {rescheduleMissed} from '../dist/replan.mjs';
+test('missed tasks move to the next free time within the user’s hours, around other tasks',()=>{
+  const now=new Date('2026-11-25T17:10:00');
+  const state={preferences:{days:[0,1,2,3,4,5,6],start:'18:00',end:'20:00',busy:[]},backlog:[],tasks:[
+   {id:'m',title:'Missed',kind:'task',date:'2026-11-24',start:'18:00',end:'19:00',done:false},
+   {id:'x',title:'Tonight',kind:'task',date:'2026-11-25',start:'18:00',end:'19:00',done:false}]};
+  const r=rescheduleMissed(state,['m'],{now});
+  const moved=r.tasks.find(t=>t.id==='m');
+  assert.deepEqual([moved.date,moved.start,moved.end],['2026-11-25','19:00','20:00']);
+  assert.equal(r.rows[0].type,'moved');assert.equal(state.tasks[0].date,'2026-11-24');
+});

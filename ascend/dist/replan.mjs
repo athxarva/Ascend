@@ -1,6 +1,6 @@
 // Turns the model's suggested schedule edits into a checked, conflict-free
 // schedule. The model only suggests; every rule is enforced here.
-import {dayKey,minuteOf} from './core.mjs?v=3';
+import {dayKey,minuteOf} from './core.mjs?v=4';
 import {timeString,planningDates} from './planner.mjs';
 
 const DAYS=14;
@@ -121,4 +121,37 @@ export function applyChanges(state,changes,{now=new Date(),activeTaskId=null,uid
  rows.sort((a,b)=>order.indexOf(a.type)-order.indexOf(b.type));
  const changed=rows.some(r=>r.type!=='skipped');
  return{tasks,backlog,rows,changed};
+}
+
+// Finds new times for tasks that slipped by, without AI: each goes to the
+// next free time within the user's hours, from now onwards, around everything
+// else on the calendar. Tasks with no room in the next two weeks go to later.
+export function rescheduleMissed(state,ids,{now=new Date(),stepsFor=t=>t.substeps||[]}={}){
+ const today=dayKey(now),nowMin=now.getHours()*60+now.getMinutes();
+ const dates=planningDates(today,DAYS);
+ const tasks=structuredClone(state.tasks),backlog=structuredClone(state.backlog||[]);
+ const p=state.preferences;
+ const hours=p?.days?.length?{days:p.days,start:minuteOf(p.start),end:minuteOf(p.end)}:{days:[0,1,2,3,4,5,6],start:8*60,end:21*60};
+ const wanted=new Set(ids),moving=tasks.filter(t=>wanted.has(t.id)).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+ const placed=tasks.filter(t=>!wanted.has(t.id));
+ const rows=[];
+ const free=(date,minutes)=>{
+  const day=new Date(date+'T12:00:00').getDay();if(!hours.days.includes(day))return null;
+  let start=hours.start;if(date===today)start=Math.max(start,Math.ceil((nowMin+1)/5)*5);
+  start=Math.ceil(start/5)*5;
+  const busy=placed.filter(t=>t.date===date).map(t=>[minuteOf(t.start),minuteOf(t.end)]);
+  for(const b of p?.busy||[])if(b.days?.includes(day))busy.push([minuteOf(b.start),minuteOf(b.end)]);
+  while(start+minutes<=hours.end){const o=busy.find(([a,b])=>start<b&&start+minutes>a);if(!o)return timeString(start);start=Math.ceil(o[1]/5)*5;}
+  return null;
+ };
+ for(const t of moving){
+  const minutes=length(t),from={date:t.date,start:t.start,end:t.end};
+  let to=null;
+  for(const date of dates){const start=free(date,minutes);if(start){to={date,start,end:timeString(minuteOf(start)+minutes)};break;}}
+  if(to){Object.assign(t,to);placed.push(t);rows.push({type:'moved',title:t.title,from,to});continue;}
+  tasks.splice(tasks.indexOf(t),1);
+  backlog.push({id:t.id,title:t.title,minutes,goalId:t.goalId||'',substeps:stepsFor(t).filter(s=>!s.done).map(s=>s.title)});
+  rows.push({type:'later',title:t.title,from});
+ }
+ return{tasks,backlog,rows};
 }

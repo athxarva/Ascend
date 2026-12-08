@@ -43,3 +43,16 @@ test('past days reflect completion as it stood then, using completedAt or the sc
   assert.equal(weekProgress([lateDone],'g','2026-11-25').percent,100);
   assert.equal(weekProgress([legacy],'g','2026-11-24').percent,100);
 });
+
+import {nextTask,isMissed} from '../dist/core.mjs';
+test('weekly progress ignores tasks that are not due yet, unless done early',()=>{
+  const later={...task,id:'later',start:'18:00',end:'19:00'},early={...later,id:'early',done:true,completedAt:at('09:00')},past={...task,id:'past',start:'08:00',end:'09:00'};
+  assert.deepEqual(weekProgress([later,past],'g','2026-11-25',at('12:00')),{total:1,complete:0,percent:0});
+  assert.deepEqual(weekProgress([later,early,past],'g','2026-11-25',at('12:00')),{total:2,complete:1,percent:50});
+});
+test('next task is the first unfinished task that has not started; missed means ended and not done',()=>{
+  const a={...task,id:'a',start:'12:00',end:'13:00'},b={...task,id:'b',start:'14:00',end:'15:00'};
+  assert.equal(nextTask([b,a,{...task,id:'c',start:'11:00',end:'12:00',done:true}],at('10:30')).id,'a');
+  assert.equal(nextTask([{...a,kind:'commitment'}],at('10:30')),null);
+  assert.equal(isMissed(task,at('11:00')),true);assert.equal(isMissed(task,at('10:30')),false);assert.equal(isMissed({...task,done:true},at('12:00')),false);
+});

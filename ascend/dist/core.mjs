@@ -6,8 +6,14 @@ export function initialSeconds(task,now=Date.now()){const b=taskBounds(task);ret
 export function progress(tasks,goalId,isDone=t=>t.done){const relevant=tasks.filter(t=>t.kind==='task'&&(!goalId||t.goalId===goalId));const complete=relevant.filter(isDone).length;return{total:relevant.length,complete,percent:relevant.length?Math.round(complete/relevant.length*100):0};}
 export const addDays=(day,delta)=>{const d=new Date(`${day}T12:00:00`);d.setDate(d.getDate()+delta);return dayKey(d);};
 // Progress for tasks dated in the seven days ending on `day`, as it stood at the end of that day.
-// Tasks completed before completedAt existed count as done from their scheduled end.
-export function weekProgress(tasks,goalId,day=dayKey()){const from=addDays(day,-6),cutoff=new Date(`${addDays(day,1)}T00:00:00`).getTime();return progress(tasks.filter(t=>t.date>=from&&t.date<=day),goalId,t=>t.done&&(t.completedAt??taskBounds(t).end)<cutoff);}
+// Only tasks that are due count: a task whose time hasn't come yet isn't counted against you,
+// unless it was already done early. Tasks completed before completedAt existed count as done
+// from their scheduled end.
+export function weekProgress(tasks,goalId,day=dayKey(),now=Date.now()){const from=addDays(day,-6),cutoff=Math.min(now,new Date(`${addDays(day,1)}T00:00:00`).getTime());const doneBy=t=>t.done&&(t.completedAt??taskBounds(t).end)<=cutoff;return progress(tasks.filter(t=>t.date>=from&&t.date<=day&&(taskBounds(t).end<=cutoff||doneBy(t))),goalId,doneBy);}
+// The first unfinished task that hasn't started yet.
+export function nextTask(tasks,now=Date.now()){return tasks.filter(t=>t.kind==='task'&&!t.done&&taskBounds(t).start>now).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))[0]||null;}
+// A task whose time has passed without being completed.
+export const isMissed=(t,now=Date.now())=>t.kind==='task'&&!t.done&&taskBounds(t).end<=now;
 export function segmentSeconds(session,now=Date.now()){return session.runningSince?Math.max(0,(Math.min(now,session.endAt)-session.runningSince)/1000):0;}
 export function remainingSeconds(session,now=Date.now()){return session.status==='running'?Math.max(0,Math.ceil((session.endAt-now)/1000)):Math.max(0,Math.ceil(session.remaining));}
 export function validateTask(task,tasks){if(!task.title.trim())return 'Give your task a name.';if(!/^\d{4}-\d{2}-\d{2}$/.test(task.date)||!/^\d{2}:\d{2}$/.test(task.start)||!/^\d{2}:\d{2}$/.test(task.end)||!Number.isFinite(taskBounds(task).start))return 'Choose a valid date and time.';if(minuteOf(task.end)<=minuteOf(task.start))return 'The end time must be after the start time. Split overnight work into two tasks.';const conflict=tasks.find(t=>t.id!==task.id&&t.date===task.date&&minuteOf(task.start)<minuteOf(t.end)&&minuteOf(task.end)>minuteOf(t.start));return conflict?`This overlaps “${conflict.title}” (${conflict.start}–${conflict.end}). Choose another time.`:'';}
