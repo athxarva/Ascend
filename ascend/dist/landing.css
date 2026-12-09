@@ -582,3 +582,20 @@
 #onboarding .wk:not(:has(.wk-other)) .k-other-wrap{display:none}
 #onboarding.is-app .ob-response:has(#obGoal) .ob-actions{display:none}
 #onboarding.is-app .lp-chat-wrap .ob-conversation:not(:has(.wk)){height:auto;min-height:0;max-height:calc(100svh - 64px)}
+
+/* Letter step: a wider letter so the whole note and Let's begin fit in one screen */
+#onboarding .lp-chat-wrap.is-final{padding-top:clamp(24px,4svh,56px);padding-bottom:32px}
+#onboarding .lp-chat-wrap.is-final .ob-conversation{max-width:min(1080px,100%)}
+#onboarding .lp-chat-wrap.is-final .ob-paper{padding:28px 44px 22px}
+#onboarding .lp-chat-wrap.is-final .ob-paper #obLetter{font-size:clamp(20px,1.7vw,24px)}
+@media(max-width:699px){#onboarding .lp-chat-wrap.is-final .ob-paper{padding:22px 18px 18px}#onboarding .lp-chat-wrap.is-final .ob-paper #obLetter{font-size:20px}}
+#onboarding .ob-sign-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:12px}
+#onboarding .ob-sign-row .ob-sign-label{margin:0}
+#onboarding .ob-paper .ob-sign-row .ob-choices{margin:0;flex-direction:row}
+#onboarding .ob-sign-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:6px}
+#onboarding .ob-sign-foot .ob-note,#onboarding .ob-sign-foot .ob-link{margin:0}
+#onboarding .lp-chat-wrap.is-final .ob-paper #signaturePad{height:clamp(84px,12svh,120px);width:100%}
+#onboarding .lp-chat-wrap.is-final .ob-contact{padding-top:10px;padding-bottom:10px}
+@media(min-width:700px) and (max-height:840px){#onboarding .lp-chat-wrap.is-final{padding-top:12px;padding-bottom:20px}#onboarding .lp-chat-wrap.is-final .ob-paper{padding:20px 40px 16px}#onboarding .lp-chat-wrap.is-final .ob-paper #obLetter{font-size:20px;line-height:1.45}#onboarding .lp-chat-wrap.is-final .ob-paper #signaturePad{height:84px}}
+@media(max-width:699px){#onboarding .lp-chat-wrap.is-final{padding:44px 12px 20px}#onboarding .lp-chat-wrap.is-final .ob-paper{padding:16px 16px 12px}#onboarding .lp-chat-wrap.is-final .ob-paper #obLetter{font-size:18px;line-height:1.4}#onboarding .lp-chat-wrap.is-final .ob-paper #signaturePad{height:72px}#onboarding .is-final .ob-sign-row{gap:10px;margin-top:6px}#onboarding .is-final .ob-sign-foot .ob-note{font-size:11px}}
+@media(max-width:699px){#onboarding .lp-chat-wrap.is-final .ob-paper #signaturePad{height:64px}#onboarding .is-final .ob-sign-foot{flex-wrap:nowrap}}

@@ -1,6 +1,7 @@
-import {initOnboarding} from './onboarding.js?v=26';
+import {initOnboarding} from './onboarding.js?v=29';
 import {enhanceSelect} from './select-ui.mjs?v=3';
 import {micButton,stopVoice} from './voice.mjs?v=1';
+import {avatarSVG,placeholderSVG,openAvatarMaker,cleanAvatar} from './avatar.mjs?v=7';
 import {mountSky} from './landing-fx.js?v=14';
 import {applyChanges,replanPayload,rescheduleMissed} from './replan.mjs?v=2';
 const skies={};
@@ -23,7 +24,7 @@ function niceDate(value,opts={month:'short',day:'numeric'}){return new Date(valu
 function options(selected,allText='No goal'){return`<option value="">${allText}</option>`+state.goals.map(g=>`<option value="${esc(g.id)}" ${g.id===selected?'selected':''}>${esc(g.name)}</option>`).join('');}
 function goalProgress(id){return progress([...state.tasks,...(state.backlog||[]).map(t=>({...t,kind:'task',done:false}))],id);}
 function setDone(task,done){task.done=done;if(done)task.completedAt??=Date.now();else delete task.completedAt;}
-function render(){
+function render(){renderAvatar();
   if(state.selectedGoal&&!state.goals.some(g=>g.id===state.selectedGoal))state.selectedGoal='';
   $('goalFilter').innerHTML='<option value="">All goals</option>'+state.goals.map(g=>`<option value="${esc(g.id)}" ${g.id===state.selectedGoal?'selected':''}>${esc(g.name)}</option>`).join('');
   const ws=weekStart(selectedDate);$('headerDate').textContent=view==='week'?`${niceDate(ws)} – ${niceDate(addDays(ws,6))}`:niceDate(selectedDate,{weekday:'short',month:'short',day:'numeric'});
@@ -76,7 +77,12 @@ const scroller=$('weekScroll');if(viewScroll.week!=null){scroller.scrollTop=view
 // breakdown, while the calendar behind it zooms past. Back reverses it.
 let zooming=false;
 const ZOOM_EASE='cubic-bezier(.2,.8,.2,1)';
-function ghostFor(block,body){const b=body.getBoundingClientRect(),r=block.getBoundingClientRect(),cs=getComputedStyle(block);const ghost=document.createElement('div');ghost.className='zoom-ghost';ghost.setAttribute('aria-hidden','true');ghost.innerHTML=`<span>${esc((block.querySelector('.task-name')||block.querySelector('span'))?.textContent||'')}</span>`;body.append(ghost);return{ghost,from:{left:`${r.left-b.left}px`,top:`${r.top-b.top}px`,width:`${r.width}px`,height:`${r.height}px`,borderRadius:cs.borderRadius,backgroundColor:cs.backgroundColor,color:cs.color,boxShadow:'0 12px 24px -16px rgba(37,86,170,.8)'},full:{left:'0px',top:'0px',width:`${b.width}px`,height:`${b.height}px`,borderRadius:'10px',backgroundColor:'rgb(255, 255, 255)',color:cs.color,boxShadow:'0 0 0 0 rgba(37,86,170,0)'},origin:`${r.left-b.left+r.width/2}px ${r.top-b.top+r.height/2}px`};}
+function ghostFor(block,body){const b=body.getBoundingClientRect(),r=block.getBoundingClientRect(),cs=getComputedStyle(block);const ghost=document.createElement('div');ghost.className='zoom-ghost';ghost.setAttribute('aria-hidden','true');ghost.innerHTML=`<span>${esc((block.querySelector('.task-name')||block.querySelector('span'))?.textContent||'')}</span>`;const x=r.left-b.left,y=r.top-b.top,rad=parseFloat(cs.borderTopLeftRadius)||8;Object.assign(ghost.style,{left:'0px',top:'0px',width:`${b.width}px`,height:`${b.height}px`});Object.assign(ghost.firstChild.style,{left:`${x+10}px`,top:`${y+7}px`,maxWidth:`${Math.max(0,r.width-20)}px`,color:cs.color});body.append(ghost);
+ // Only clip-path, opacity and colour change while it grows, so the browser never has to lay the page out mid-animation.
+ return{ghost,from:{clipPath:`inset(${y}px ${b.width-x-r.width}px ${b.height-y-r.height}px ${x}px round ${rad}px)`,backgroundColor:cs.backgroundColor},full:{clipPath:'inset(0px 0px 0px 0px round 10px)',backgroundColor:'rgb(255, 255, 255)'},origin:`${x+r.width/2}px ${y+r.height/2}px`};}
+// Progressive disclosure: the breakdown arrives piece by piece (toolbar, title,
+// progress, each substep, then the actions) instead of all at once.
+function revealDetail(){const items=[...$('taskDetail').children].flatMap(el=>el.classList.contains('minute-timeline')?[...el.children]:[el]);items.forEach((el,i)=>el.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:300,delay:Math.min(i,9)*65,easing:ZOOM_EASE,fill:'backwards'}));}
 async function zoomIntoTask(button){
  if(zooming)return;zooming=true;
  const id=button.dataset.task,body=document.querySelector('.schedule-body'),context=view==='week'?$('weekView'):$('timelineScroll');
@@ -84,30 +90,32 @@ async function zoomIntoTask(button){
  if(motionOK()){
   const {ghost,from,full,origin}=ghostFor(button,body);Object.assign(ghost.style,from);button.style.visibility='hidden';
   context.style.transformOrigin=origin;
-  const away=context.animate([{transform:'scale(1)',opacity:1,filter:'blur(0px)'},{transform:'scale(1.14)',opacity:0,filter:'blur(3px)'}],{duration:380,easing:ZOOM_EASE,fill:'forwards'});
-  ghost.firstChild.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-4px)'}],{duration:180,fill:'forwards'});
-  $('scheduleHeading').animate([{opacity:1},{opacity:0}],{duration:160,fill:'forwards'});
-  await ghost.animate([from,full],{duration:460,easing:ZOOM_EASE,fill:'forwards'}).finished;
-  detailTaskId=id;renderTimeline();away.cancel();$('scheduleHeading').getAnimations().forEach(a=>a.cancel());
-  $('scheduleHeading').animate([{opacity:0},{opacity:1}],{duration:240});
-  [...$('taskDetail').children].forEach((el,i)=>el.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:340,delay:40+i*45,easing:ZOOM_EASE,fill:'backwards'}));
-  ghost.animate([{opacity:1},{opacity:0}],{duration:260,easing:'ease-out'}).finished.then(()=>ghost.remove());
+  const away=context.animate([{transform:'scale(1)',opacity:1},{transform:'scale(1.08)',opacity:0}],{duration:300,easing:ZOOM_EASE,fill:'forwards'});
+  ghost.firstChild.animate([{opacity:1},{opacity:0}],{duration:140,fill:'forwards'});
+  const chrome=[$('scheduleHeading'),document.querySelector('.schedule-meta'),$('slipped'),document.querySelector('.heading-actions'),document.querySelector('.schedule-footer')].filter(el=>el&&!el.hidden);
+  chrome.forEach(el=>el.animate([{opacity:1},{opacity:0}],{duration:140,fill:'forwards'}));
+  await ghost.animate([from,full],{duration:340,easing:ZOOM_EASE,fill:'forwards'}).finished;
+  detailTaskId=id;renderTimeline();away.cancel();context.style.transformOrigin='';chrome.forEach(el=>el.getAnimations().forEach(x=>x.cancel()));
+  $('scheduleHeading').animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:260,easing:ZOOM_EASE});
+  document.querySelector('.schedule-meta').animate([{opacity:0},{opacity:1}],{duration:260,delay:60,fill:'backwards'});
+  revealDetail();
+  ghost.animate([{opacity:1},{opacity:0}],{duration:200,easing:'ease-out',fill:'forwards'}).finished.then(()=>ghost.remove());
  }else{detailTaskId=id;renderTimeline();}
  $('taskDetail').scrollTop=0;$('backToDay')?.focus({preventScroll:true});zooming=false;
 }
 async function backToDay(){
  if(zooming)return;const id=detailTaskId;if(!id)return;zooming=true;
  const body=document.querySelector('.schedule-body');
- if(motionOK())await $('taskDetail').animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(.985)'}],{duration:150,easing:'ease-in',fill:'forwards'}).finished;
+ if(motionOK())await $('taskDetail').animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(.985)'}],{duration:130,easing:'ease-in',fill:'forwards'}).finished;
  detailTaskId=null;renderTimeline();$('taskDetail').getAnimations().forEach(a=>a.cancel());
  const context=view==='week'?$('weekView'):$('timelineScroll'),target=context.querySelector(`[data-task="${CSS.escape(id)}"]`);
  if(motionOK()&&target){
   const {ghost,from,full,origin}=ghostFor(target,body);target.style.visibility='hidden';ghost.firstChild.style.opacity=0;
   context.style.transformOrigin=origin;
-  context.animate([{transform:'scale(1.14)',opacity:0,filter:'blur(3px)'},{transform:'scale(1)',opacity:1,filter:'blur(0px)'}],{duration:420,easing:ZOOM_EASE});
-  ghost.firstChild.animate([{opacity:0},{opacity:1}],{duration:200,delay:220,fill:'forwards'});
-  await ghost.animate([full,from],{duration:420,easing:ZOOM_EASE,fill:'forwards'}).finished;
-  target.style.visibility='';ghost.remove();
+  context.animate([{transform:'scale(1.08)',opacity:0},{transform:'scale(1)',opacity:1}],{duration:340,easing:ZOOM_EASE});
+  ghost.firstChild.animate([{opacity:0},{opacity:1}],{duration:160,delay:180,fill:'forwards'});
+  await ghost.animate([full,from],{duration:340,easing:ZOOM_EASE,fill:'forwards'}).finished;
+  target.style.visibility='';ghost.remove();context.style.transformOrigin='';
  }
  target?.focus({preventScroll:true});zooming=false;
 }
@@ -331,3 +339,9 @@ $('menuScrim').onclick=()=>setMenu(false);
 $('appSidebar').addEventListener('click',e=>{if(e.target.closest('button,a'))setMenu(false);});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('menu-open')){setMenu(false);$('menuButton').focus();}});
 matchMedia('(max-width: 639px)').addEventListener('change',()=>setMenu(false));
+
+// Profile picture: a placeholder until you make your own face.
+const shuffleIcon='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3.5c4 0 6.5 10 11 10H21m0 0-3-3m3 3-3 3M3 17h3.5c1.6 0 2.9-1.6 4-3.6m2.9-4.4c1.1-1.2 2.4-2 4.1-2H21m0 0-3-3m3 3-3 3"/></svg>';
+function renderAvatar(){const b=$('avatarButton');if(!b)return;const p=cleanAvatar(state.profile);b.innerHTML=p?avatarSVG(p,{title:''}):placeholderSVG('');b.classList.toggle('is-empty',!p);b.setAttribute('aria-label',p?'Edit your profile picture':'Add a profile picture');$('avatarTip').textContent=p?'Profile picture':'Add a profile picture';}
+$('avatarButton').onclick=()=>{if(document.body.classList.contains('menu-open'))setMenu(false);openAvatarMaker({current:cleanAvatar(state.profile),closeIcon:icon('close'),shuffleIcon,onSave:p=>{state.profile=p;save();renderAvatar();toast('Profile picture saved.');},onRemove:()=>{delete state.profile;save();renderAvatar();toast('Profile picture removed.');}});};
+renderAvatar();
